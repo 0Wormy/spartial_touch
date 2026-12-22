@@ -70,7 +70,7 @@ class BackgroundCameraManager(
                 // STRATEGY_KEEP_ONLY_LATEST backpressure stalls waiting on a buffer
                 // that never gets released.
                 try {
-                    val (bitmap, bytes) = imageProxy.image?.toBitmapAndBytes() ?: Pair(null, null)
+                    val (bitmap, bytes) = imageProxy.toFixedBitmapAndBytes()
                     val timestampMs = imageProxy.imageInfo.timestamp / 1_000_000
                     if (bitmap != null && bytes != null) {
                         onFrame(bitmap, bytes, timestampMs)
@@ -129,26 +129,10 @@ class BackgroundCameraManager(
         stop()
     }
 
-    private fun Image.toBitmapAndBytes(): Pair<Bitmap?, ByteArray?> {
-        if (format != ImageFormat.YUV_420_888) {
-            return Pair(null, null)
-        }
-        val yBuffer = planes[0].buffer // Y
-        val vuBuffer = planes[2].buffer // VU
-
-        val ySize = yBuffer.remaining()
-        val vuSize = vuBuffer.remaining()
-
-        val nv21 = ByteArray(ySize + vuSize)
-
-        yBuffer.get(nv21, 0, ySize)
-        vuBuffer.get(nv21, ySize, vuSize)
-
-        val yuvImage = YuvImage(nv21, ImageFormat.NV21, this.width, this.height, null)
+        private fun androidx.camera.core.ImageProxy.toFixedBitmapAndBytes(): Pair<Bitmap?, ByteArray?> {
+        val bitmap = this.toBitmap()
         val out = ByteArrayOutputStream()
-        yuvImage.compressToJpeg(Rect(0, 0, yuvImage.width, yuvImage.height), 80, out)
-        val imageBytes = out.toByteArray()
-        val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-        return Pair(bitmap, imageBytes)
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        return Pair(bitmap, out.toByteArray())
     }
 }
