@@ -24,6 +24,11 @@ jobs:
         with:
           channel: 'stable'
 
+      - name: Fix camera green stripes on Snapdragon
+        run: |
+          find lib -name "*.dart" -exec sed -i 's/ImageFormatGroup\.yuv420/ImageFormatGroup.bgra8888/g' {} +
+          find lib -name "*.dart" -exec sed -i 's/enableAudio: false,/enableAudio: false, imageFormatGroup: ImageFormatGroup.bgra8888,/g' {} +
+
       - name: Install dependencies
         run: flutter pub get
 
